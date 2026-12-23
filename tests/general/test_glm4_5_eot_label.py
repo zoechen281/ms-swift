@@ -79,6 +79,39 @@ class TestGLM4_5EndOfTurnLabel(unittest.TestCase):
         self.assertEqual(supervised.count('<|user|>'), 2, supervised)
         self.assertTrue(supervised.endswith('world<|user|>'), supervised)
 
+    def test_masked_final_answer_has_no_stop_target(self):
+        # A masked (unsupervised) final answer must not get a stop label from the
+        # separately appended suffix; only the first answer contributes one.
+        messages = [
+            {
+                'role': 'user',
+                'content': 'first'
+            },
+            {
+                'role': 'assistant',
+                'content': 'one'
+            },
+            {
+                'role': 'user',
+                'content': 'second'
+            },
+            {
+                'role': 'assistant',
+                'content': 'two',
+                'loss': False
+            },
+        ]
+        self.assertEqual(self._supervised_text(messages).count('<|user|>'), 1)
+        for key, value in (('loss_scale', 0.0), ):
+            masked = [dict(m) for m in messages]
+            masked[-1].pop('loss')
+            masked[-1][key] = value
+            self.assertEqual(self._supervised_text(masked).count('<|user|>'), 1)
+
+    def test_stop_token_id_is_unchanged(self):
+        template = get_template(self.tokenizer, template_type='glm4_5')
+        self.assertEqual(template.template_meta.stop_token_id, self.tokenizer.eos_token_id)
+
 
 if __name__ == '__main__':
     unittest.main()
