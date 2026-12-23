@@ -245,6 +245,41 @@ class TestGLMToolUserFollowup(unittest.TestCase):
         return template
 
     @staticmethod
+    def _two_turns(last_answer='two', **last_options):
+        return [
+            dict(role='user', content='first question'),
+            dict(role='assistant', content='one'),
+            dict(role='user', content='second question'),
+            dict(role='assistant', content=last_answer, **last_options),
+        ]
+
+    def test_glm4_5_supervises_each_turn_end_without_duplicating_the_next_user(self):
+        template = self.make_template()
+        messages = self._two_turns()
+        user_id = self.tokenizer.convert_tokens_to_ids('<|user|>')
+        encoded = template.encode({'messages': messages})
+        ids, labels = encoded['input_ids'], encoded['labels']
+        self.assertEqual([label for token, label in zip(ids, labels) if token == user_id], [-100, user_id, user_id])
+        self.assertEqual(ids[-1], user_id)
+        supervised = self.tokenizer.decode([token for token in labels if token != -100])
+        self.assertEqual(supervised, '<think></think>\none<|user|><think></think>\ntwo<|user|>')
+        self.assertEqual(template.encode({'messages': messages, 'add_eos': False})['input_ids'], ids[:-1])
+
+        template.set_mode('transformers')
+        self.assertEqual(template.template_meta.stop_token_id, self.tokenizer.eos_token_id)
+        self.assertEqual(template.encode({'messages': messages})['input_ids'], ids[:-1])
+
+    def test_glm4_5_masked_final_answer_has_no_supervised_suffix(self):
+        template = self.make_template()
+        tokens = self.tokenizer.encode('two', add_special_tokens=False)
+        masked_tokens = dict(token_ids=tokens, loss_scale=[0.] * len(tokens))
+        for mask in (dict(loss=False), dict(loss_scale=0.), dict(last_answer=masked_tokens)):
+            with self.subTest(mask=mask):
+                labels = template.encode({'messages': self._two_turns(**mask)})['labels']
+                supervised = self.tokenizer.decode([token for token in labels if token != -100])
+                self.assertEqual(supervised, '<think></think>\none<|user|>')
+
+    @staticmethod
     def make_data(n_users=1):
         call = '<tool_call>weather\n<arg_key>city</arg_key>\n<arg_value>BJ</arg_value>\n</tool_call>'
         messages = [
