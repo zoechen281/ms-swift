@@ -137,6 +137,8 @@ If you want to use channel loss, you need to set `--enable_channel_loss true` an
 
 ### RLHF
 
+For preference training with the `glm4_5` text template, provide the reply text without a manual stop marker. The template uses `<|user|>` as the end-of-turn target for supervised replies, including both chosen and rejected replies in a pair and the reply in a KTO sample.
+
 #### DPO/ORPO/CPO/SimPO/RM
 
 ```jsonl

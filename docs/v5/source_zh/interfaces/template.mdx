@@ -85,6 +85,8 @@ continued = template.append_completion(prompt, generated_tokens)
 
 SFT 默认监督 assistant 回复，prompt 和 padding 位置的 `labels` 为 `-100`，不参与交叉熵计算。
 
+在 SFT 和偏好训练中，`glm4_5` 文本模板使用 `<|user|>` 作为有监督回复的回合结束目标。多轮对话复用下一轮的用户标记，无需在数据里手动添加。
+
 - `default`：监督 assistant 回复。
 - `last_round`：只监督最后一轮回复。
 - `all`：扩大监督范围，适合需要训练整段文本的任务。

@@ -134,6 +134,8 @@ print(inputs['loss_scale'])
 
 ### RLHF
 
+使用 `glm4_5` 文本模板进行偏好训练时，直接提供回复正文即可。模板会为有监督的回复添加 `<|user|>` 作为回合结束目标。成对样本的 chosen 和 rejected 回复以及 KTO 回复均适用。
+
 #### DPO/ORPO/CPO/SimPO/RM
 
 ```jsonl

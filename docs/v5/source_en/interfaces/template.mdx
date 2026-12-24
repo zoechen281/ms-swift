@@ -85,6 +85,8 @@ continued = template.append_completion(prompt, generated_tokens)
 
 By default SFT supervises the assistant reply. The `labels` at prompt and padding positions are `-100` and do not take part in the cross-entropy computation.
 
+For SFT and preference training, the `glm4_5` text template uses `<|user|>` as the end-of-turn target for supervised replies. Between turns it reuses the next user marker, so you can omit the marker from your dataset.
+
 - `default`: supervise the assistant reply.
 - `last_round`: supervise only the last turn's reply.
 - `all`: widen the supervision range; suits tasks that need to train on the whole text.
